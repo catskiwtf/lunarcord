@@ -18,18 +18,17 @@
 
 import "./checkNodeVersion.js";
 
+import { chmodSync, existsSync } from "fs";
 import { execFileSync } from "child_process";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
-import { Readable } from "stream";
-import { finished } from "stream/promises";
 import { fileURLToPath } from "url";
 
-const BASE_URL = "https://github.com/Equicord/Equilotl/releases/latest/download/";
-
 const BASE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FILE_DIR = join(BASE_DIR, "dist", "Installer");
-const ETAG_FILE = join(FILE_DIR, "etag.txt");
+// Lunarcord doesn't have a GitHub release to download installer binaries
+// from, so instead of fetching one over the network, we ship a prebuilt
+// Lunarcord-branded installer (a rebrand of Equicord's Equilotl) right in
+// the repo and run that.
+const BUNDLED_DIR = join(BASE_DIR, "resources", "installer");
 
 function byArch(files) {
     return files[process.arch] ?? files.default;
@@ -39,64 +38,42 @@ function getFilename() {
     switch (process.platform) {
         case "win32":
             return byArch({
-                arm64: "EquilotlCli-arm64.exe",
-                default: "EquilotlCli.exe"
+                arm64: "LunarcordCli-arm64.exe",
+                default: "LunarcordCli.exe"
             });
         case "darwin":
             return byArch({
-                x64: "EquilotlCli-x64",
-                arm64: "EquilotlCli-arm64",
-                default: "EquilotlCli-universal"
+                x64: "LunarcordCli-x64",
+                arm64: "LunarcordCli-arm64-darwin",
+                default: "LunarcordCli-universal"
             });
         case "linux":
             return byArch({
-                arm64: "EquilotlCli-linux-arm64",
-                default: "EquilotlCli-Linux"
+                arm64: "LunarcordCli-linux-arm64",
+                default: "LunarcordCli-Linux"
             });
         default:
             throw new Error("Unsupported platform: " + process.platform);
     }
 }
 
-async function ensureBinary() {
+function ensureBinary() {
     const filename = getFilename();
-    console.log("Downloading " + filename);
+    const bundledFile = join(BUNDLED_DIR, filename);
 
-    mkdirSync(FILE_DIR, { recursive: true });
-
-    const outputFile = join(FILE_DIR, filename);
-    const etag = existsSync(outputFile) && existsSync(ETAG_FILE)
-        ? readFileSync(ETAG_FILE, "utf-8")
-        : null;
-
-    const res = await fetch(BASE_URL + filename, {
-        headers: {
-            "User-Agent": "Equicord (https://github.com/Equicord/Equicord)",
-            "If-None-Match": etag
-        }
-    });
-
-    if (res.status === 304) {
-        console.log("Up to date, not redownloading!");
-        return outputFile;
+    if (!existsSync(bundledFile)) {
+        throw new Error(
+            `No bundled Lunarcord installer found for this platform (expected ${bundledFile}). ` +
+            "Build resources/installer/* yourself or grab them from a Lunarcord release."
+        );
     }
-    if (!res.ok)
-        throw new Error(`Failed to download installer: ${res.status} ${res.statusText}`);
 
-    writeFileSync(ETAG_FILE, res.headers.get("etag"));
+    if (process.platform !== "win32") chmodSync(bundledFile, 0o755);
 
-    const body = Readable.fromWeb(res.body);
-    await finished(body.pipe(createWriteStream(outputFile, {
-        mode: 0o755,
-        autoClose: true
-    })));
-
-    console.log("Finished downloading!");
-
-    return outputFile;
+    return bundledFile;
 }
 
-const installerBin = await ensureBinary();
+const installerBin = ensureBinary();
 
 console.log("Now running Installer...");
 
@@ -108,9 +85,9 @@ try {
         stdio: "inherit",
         env: {
             ...process.env,
-            EQUICORD_USER_DATA_DIR: BASE_DIR,
-            EQUICORD_DIRECTORY: join(BASE_DIR, "dist/desktop"),
-            EQUICORD_DEV_INSTALL: "1"
+            LUNARCORD_USER_DATA_DIR: BASE_DIR,
+            LUNARCORD_DIRECTORY: join(BASE_DIR, "dist/desktop"),
+            LUNARCORD_DEV_INSTALL: "1"
         }
     });
 } catch {

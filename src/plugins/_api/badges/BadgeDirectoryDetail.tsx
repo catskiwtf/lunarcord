@@ -112,7 +112,7 @@ function BadgeDirectoryDetailContent({
             <div className="vc-badge-directory-section vc-badge-directory-translator vc-badge-directory-dark">
                 <SpecialCard
                     className="vc-special-card-dark"
-                    subtitle={isSelf ? "Thank you for translating!" : "This user is an Equicord translator!"}
+                    subtitle={isSelf ? "Thank you for translating!" : "This user is an Lunarcord translator!"}
                     description={isSelf
                         ? "Awarded for helping expand Equicord's language support."
                         : "Awarded to contributors who expand Equicord's language support by translating content for the community."}
@@ -139,7 +139,7 @@ function BadgeDirectoryDetailContent({
                         : donorType === "equicord" ? "This user is an Equicord donor!" : "This user is a Vencord donor!"}
                     description={isSelf
                         ? (donorType === "equicord"
-                            ? "Manage your perks by making a ticket in Equicord's server."
+                            ? "Manage your perks by making a ticket in Lunarcord's server."
                             : "Manage your perks by messaging @vending.machine.")
                         : (donorType === "equicord"
                             ? "Support Equicord to get your own badge and perks!"
@@ -172,7 +172,7 @@ export function BadgeDirectoryDetail({
     const originalBadgeId = badge?.originalBadgeId ?? "";
     const iconUrl = badge?.simple_icon_url ?? "";
 
-    const isTranslator = badge?.name === "Equicord Translator";
+    const isTranslator = badge?.name === "Lunarcord Translator";
     const isContributor = ["vencord_contributor_badge", "equicord_contributor_badge", "user_plugin_contributor_badge"].includes(originalBadgeId);
     const donorType = isTranslator ? undefined
         : iconUrl.startsWith("https://badge.equicord.org/badges/") ? "equicord"
